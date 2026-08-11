@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Tiendita</title>
+<style>
+:root{--bg:#f8f5f0;--card:#fff;--text:#302b27;--muted:#756e67;--line:#eee7df;--accent:#302b27;--soft:#f1ece5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.app{max-width:720px;margin:auto;padding:18px 15px 35px}
+header{text-align:center;padding:12px 0 18px}h1{font-size:34px;margin:0 0 4px}header p{margin:0;color:var(--muted)}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:15px;box-shadow:0 4px 16px rgba(40,30,20,.06)}
+h2{font-size:21px;margin:0 0 15px}.buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.product{min-height:108px;border:0;border-radius:18px;background:var(--soft);color:var(--text);font-size:16px;font-weight:650;cursor:pointer;padding:13px}
+.product:active{transform:scale(.98)}.product .emoji{font-size:33px;display:block;margin-bottom:5px}.product .price{display:block;margin-top:4px;color:var(--muted);font-weight:700}
+.sale{min-height:45px}.empty{text-align:center;color:var(--muted);padding:10px}
+.row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:11px 0;gap:10px}.row:last-child{border-bottom:0}
+.controls{display:flex;align-items:center;gap:7px}.mini{border:0;border-radius:10px;background:var(--soft);padding:7px 10px;font-size:16px}
+.total{display:flex;justify-content:space-between;border-top:2px solid var(--line);padding-top:13px;margin-top:5px;font-size:23px;font-weight:800}
+.main{width:100%;border:0;border-radius:15px;padding:15px;background:var(--accent);color:white;font-size:18px;font-weight:800;margin-top:14px;cursor:pointer}
+.clear{width:100%;border:0;border-radius:15px;padding:12px;background:var(--soft);color:var(--text);font-size:15px;margin-top:9px;cursor:pointer}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--soft);border-radius:15px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:4px}
+.note{font-size:13px;color:var(--muted);line-height:1.4;margin:14px 0 0}
+@media(min-width:600px){.buttons{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>🏪 Mi Tiendita</h1><p>Registro fácil de ventas</p></header>
+
+<div class="card">
+<h2>🛒 Registrar producto</h2>
+<div id="products" class="buttons"></div>
+</div>
+
+<div class="card">
+<h2>🧾 Venta actual</h2>
+<div id="sale" class="sale"></div>
+<div class="total"><span>Total</span><span id="currentTotal">$0.00</span></div>
+<button class="main" onclick="registerSale()">✅ REGISTRAR VENTA</button>
+<button class="clear" onclick="clearSale()">Borrar venta actual</button>
+</div>
+
+<div class="card">
+<h2>📊 Ventas de hoy</h2>
+<div class="stats">
+<div class="stat"><small>Total vendido</small><strong id="dayTotal">$0.00</strong></div>
+<div class="stat"><small>Ventas realizadas</small><strong id="daySales">0</strong></div>
+</div>
+<p class="note">Por ahora esta versión solo calcula lo vendido durante el día. Después podemos agregar gastos, proveedores, inventario y ganancias.</p>
+<button class="clear" onclick="resetDay()">Reiniciar ventas de hoy</button>
+</div>
+</div>
+
+<script>
+const products=[{"emoji": "🥚", "name": "Huevos", "price": 0.2}, {"emoji": "🍚", "name": "1 lb Azúcar", "price": 0.65}, {"emoji": "☕", "name": "Café de pozol", "price": 0.25}, {"emoji": "🍅", "name": "Salsa Naturas", "price": 0.7}, {"emoji": "🐟", "name": "Sardina", "price": 1.25}];
+let current={};
+
+function money(n){return "$"+Number(n).toFixed(2)}
+
+function renderProducts(){
+ const box=document.getElementById("products");
+ box.innerHTML=products.map((p,i)=>`
+ <button class="product" onclick="add(${i})">
+   <span class="emoji">${p.emoji}</span>
+   ${p.name}
+   <span class="price">${money(p.price)}</span>
+ </button>`).join("");
+}
+
+function add(i){current[i]=(current[i]||0)+1;renderSale()}
+
+function change(i,d){
+ current[i]=(current[i]||0)+d;
+ if(current[i]<=0) delete current[i];
+ renderSale();
+}
+
+function renderSale(){
+ const box=document.getElementById("sale"), entries=Object.entries(current);
+ if(!entries.length){
+   box.innerHTML='<div class="empty">Toca los productos que compró el cliente.</div>';
+ }else{
+   box.innerHTML=entries.map(([i,q])=>{
+     const p=products[i];
+     return `<div class="row">
+       <span>${p.emoji} ${p.name} × ${q}</span>
+       <span class="controls">
+         <button class="mini" onclick="change(${i},-1)">−</button>
+         <b>${money(p.price*q)}</b>
+         <button class="mini" onclick="change(${i},1)">+</button>
+       </span>
+     </div>`;
+   }).join("");
+ }
+ let total=entries.reduce((s,[i,q])=>s+products[i].price*q,0);
+ document.getElementById("currentTotal").textContent=money(total);
+}
+
+function storageKey(){
+ const d=new Date();
+ return "mi_tiendita_"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function getDay(){
+ return JSON.parse(localStorage.getItem(storageKey())||'{"total":0,"sales":0}');
+}
+
+function updateDay(){
+ const d=getDay();
+ document.getElementById("dayTotal").textContent=money(d.total);
+ document.getElementById("daySales").textContent=d.sales;
+}
+
+function registerSale(){
+ const entries=Object.entries(current);
+ if(!entries.length){alert("Agrega al menos un producto.");return}
+ const total=entries.reduce((s,[i,q])=>s+products[i].price*q,0);
+ const d=getDay();
+ d.total+=total;
+ d.sales+=1;
+ localStorage.setItem(storageKey(),JSON.stringify(d));
+ current={};
+ renderSale();
+ updateDay();
+ alert("¡Venta registrada! "+money(total));
+}
+
+function clearSale(){current={};renderSale()}
+
+function resetDay(){
+ if(confirm("¿Quieres borrar el resumen de ventas de hoy?")){
+   localStorage.removeItem(storageKey());
+   updateDay();
+ }
+}
+
+renderProducts();renderSale();updateDay();
+</script>
+</body>
+</html>
